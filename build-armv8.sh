@@ -1,15 +1,15 @@
 #!/bin/bash
+set -e
 
-# Linux build
-
-make distclean || echo clean
-
+make distclean || true
 rm -f config.status
-./autogen.sh || echo done
+./autogen.sh || true
 
-CFLAGS="-O2 -march=armv8-a+crypto+sha2+aes -Wall -flax-vector-conversions" ./configure  --with-curl  --host=aarch64-cortexa76-elf --build=x86_64-pc-linux-gnu --target=aarch64-cortexa76-elf
-#CFLAGS="-O2 -march=armv8-a+crypto+sha2+aes -Wall -flax-vector-conversions" ./configure  --with-curl
+# ARMv8-A / Cortex-A53 tuned build. +crypto enables ARM AES/SHA instructions;
+# code dispatch still retains its non-crypto/NEON fallback path.
+CFLAGS="${CFLAGS:--O3 -mcpu=cortex-a53+crypto -mtune=cortex-a53 -flax-vector-conversions -fno-strict-aliasing -fno-omit-frame-pointer}"
+export CFLAGS
 
-make -j $(nproc)
-
+./configure --with-curl
+make -j "$(nproc)"
 strip -s cpuminer
